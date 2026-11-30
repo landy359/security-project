@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=MemWatch v3 실행
+Comment=MemWatch v3 데모와 대시보드 실행
+Exec=xfce4-terminal --hold --command="sh /config/memwatch-v3-launcher.sh"
+Icon=system-run
+Terminal=false
+Categories=Development;

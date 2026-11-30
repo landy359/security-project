@@ -97,7 +97,16 @@ python3 -m venv .venv
 
 ## 시연 모드
 
-공유 라이브러리 교체로 코드 불일치와 동결을 확인하려면 서버를 실행한 터미널에서 먼저 `Ctrl+C`로 기존 서버를 종료한다. Ubuntu 터미널에서 다음 명령을 실행한다. Docker를 사용 중이면 마지막 줄을 그 아래의 Docker용 명령으로 바꾼다.
+Docker의 Ubuntu XFCE에서는 바탕화면 아이콘으로 데모를 시작할 수 있다. 가상환경 설정을 끝낸 뒤, Ubuntu 터미널에서 저장소 폴더로 이동해 한 번 설치한다.
+
+```bash
+sudo apt install build-essential
+sh scripts/install-desktop-launcher.sh
+```
+
+기존 MemWatch 서버가 실행 중이면 종료한 뒤, 바탕화면에서 **MemWatch v3 실행**을 더블클릭한다. 아이콘은 데모 모듈을 빌드하고 서버를 실행한다. [대시보드](http://127.0.0.1:5000)를 열어 **대상 실행**을 누른다.
+
+터미널에서 직접 실행할 수도 있다. 기존 서버를 실행한 터미널에서 먼저 `Ctrl+C`로 종료한다. Ubuntu 터미널에서 다음 명령을 실행한다. Docker를 사용 중이면 마지막 줄을 그 아래의 Docker용 명령으로 바꾼다.
 
 ```bash
 sudo apt install build-essential
