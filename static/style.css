@@ -28,7 +28,7 @@ header {
   width: min(1176px,94%);
   margin: auto;
 }
-.mast,.heading,.target,.card-head,.actions,.legend,#filter {
+.mast,.heading,.target,.card-head,.actions,#filter {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -200,7 +200,7 @@ button:disabled {
 .primary:hover {
   background: #084d3a;
 }
-.actions,.legend,#filter {
+.actions,#filter {
   flex-wrap: wrap;
 }
 .actions {
@@ -212,32 +212,89 @@ button:disabled {
 .card-head p,.target p,.card>p {
   margin-top: 4px;
 }
-.legend {
-  justify-content: center;
-  font-size: 12px;
-  color: var(--muted);
-  gap: 18px;
+.rss-reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-variant-numeric: tabular-nums;
 }
-.legend span:before {
-  content: "";
-  display: inline-block;
-  vertical-align: middle;
-  width: 18px;
-  margin-right: 5px;
+.rss-reading strong {
+  font-size: 26px;
 }
-.rss-line:before {
-  border-top: 3px solid #087d58;
+.rss-scale {
+  position: relative;
+  margin: 0 4px;
+  padding: 9px 0;
 }
-.limit-line:before {
-  border-top: 2px dashed #a16a10;
+.rss-track {
+  display: grid;
+  height: 22px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #e3e9e4;
 }
-.danger-line:before {
-  border-top: 2px dashed #ad4950;
+.rss-zone {
+  display: none;
 }
-canvas {
-  width: 100%;
-  height: 215px;
+.has-zones .rss-track {
+  grid-template-columns: var(--limit-position)
+      calc(var(--danger-position) - var(--limit-position)) 1fr;
+}
+.has-zones .rss-zone {
   display: block;
+}
+.rss-safe {
+  background: #42a975;
+}
+.rss-caution {
+  background: #efc34b;
+}
+.rss-critical {
+  background: #d86162;
+}
+.rss-marker {
+  position: absolute;
+  inset: 3px auto 3px var(--current-position);
+  width: 4px;
+  transform: translateX(-50%);
+  background: var(--ink);
+  border-radius: 2px;
+  outline: 2px solid #fff;
+}
+.rss-marker::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: var(--ink);
+}
+.rss-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  list-style: none;
+  margin: 7px 0 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.rss-legend[hidden] {
+  display: none;
+}
+.rss-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 2px;
+}
+.rss-hint {
+  font-size: 13px;
 }
 .twocol {
   display: grid;
@@ -389,9 +446,6 @@ input {
   }
   .card-head {
     gap: 8px;
-  }
-  .legend {
-    gap: 7px;
   }
   .brand {
     font-size: 19px;

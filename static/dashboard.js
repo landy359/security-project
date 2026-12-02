@@ -199,93 +199,48 @@ function render(s) {
       $('candidate').append(detail);
     }
   }
-  draw();
+  renderMemoryScale();
 }
-function draw() {
+function renderMemoryScale() {
   if (!state) return;
-  const cv = $('chart'), width = Math.max(180, cv.clientWidth), height = cv.clientHeight;
-  const dpr = window.devicePixelRatio || 1;
-  cv.width = width * dpr;
-  cv.height = height * dpr;
-  const ctx = cv.getContext('2d');
-  ctx.scale(dpr, dpr);
-  const key = $('region').value || 'total', points = state.history, bounds = state.bounds?.[key];
-  ctx.font = '12px system-ui';
-  ctx.fillStyle = '#516660';
-  if (!points.length) {
-    ctx.textAlign = 'center';
-    ctx.fillText('감시가 시작되면 RSS 추이가 표시됩니다.', width / 2, height / 2);
-    return;
+  const key = $('region').value || 'total';
+  const bounds = state.bounds?.[key];
+  const measuring = state.phase === 'calibrating' || state.phase === 'review';
+  const monitoring = state.phase === 'watching' || state.phase === 'frozen';
+  const value = (measuring || monitoring) && !state.rss_error ? state.rss?.[key] : null;
+  const showZones = !!bounds && !measuring;
+  const level = value == null || !showZones ? 'info' :
+      value > bounds.danger ? 'danger' : value > bounds.limit ? 'warning' : 'ok';
+
+  $('rss-reading').textContent = value == null ? '—' : fmt(value) + ' MiB';
+  const badge = $('rss-level');
+  badge.className = 'badge ' + (state.rss_error ? 'unknown' : level);
+  badge.textContent = state.rss_error ? '측정 실패' :
+      measuring ? '기준 측정' :
+      value == null ? '감시 대기' :
+      level === 'ok' ? '안정' : levels[level] ?? '기준 없음';
+
+  const scale = $('rss-scale');
+  scale.classList.toggle('has-zones', showZones);
+  $('rss-legend').hidden = !showZones;
+  $('rss-marker').hidden = value == null || !showZones;
+  if (showZones) {
+    const max = Math.max(bounds.danger * 1.15, (value ?? 0) * 1.05);
+    const position = rss => (100 * rss / max) + '%';
+    scale.style.setProperty('--limit-position', position(bounds.limit));
+    scale.style.setProperty('--danger-position', position(bounds.danger));
+    scale.style.setProperty('--current-position', position(value ?? 0));
+    $('rss-safe-range').textContent = fmt(bounds.limit) + ' MiB 이하';
+    $('rss-caution-range').textContent = fmt(bounds.limit) + ' 초과 ~ ' + fmt(bounds.danger) + ' MiB 이하';
+    $('rss-critical-range').textContent = fmt(bounds.danger) + ' MiB 초과';
   }
-  const left = 49, right = width - 14, top = 16, bottom = height - 26;
-  const max = Math.max(1, bounds?.danger || 0, ...points.map(p => p.rss[key])) * 1.08;
-  const last = points[points.length - 1], start = points[0].ts;
-  const alerts = state.hash_alerts.filter(t => t >= start), end = Math.max(last.ts, ...alerts);
-  const span = Math.max(state.settings.rss_seconds, end - start);
-  const x = t => left + (right - left) * (t - start) / span, y = v => bottom - (bottom - top) * v / max;
-  function line(yy, color, dash) {
-    ctx.beginPath();
-    ctx.setLineDash(dash);
-    ctx.strokeStyle = color;
-    ctx.moveTo(left, yy);
-    ctx.lineTo(right, yy);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-  for (let i = 0; i <= 3; i++) {
-    const value = max * i / 3;
-    line(y(value), '#dce4dc', []);
-    ctx.textAlign = 'right';
-    ctx.fillText(fmt(value), left - 5, y(value) + 4);
-  }
-  if (bounds) {
-    line(y(bounds.limit), '#a16a10', [5, 4]);
-    line(y(bounds.danger), '#ad4950', [3, 4]);
-  }
-  ctx.strokeStyle = '#087d58';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  points.forEach((p, i) => {
-    if (i === 0)
-      ctx.moveTo(x(p.ts), y(p.rss[key]));
-    else
-      ctx.lineTo(x(p.ts), y(p.rss[key]));
-  });
-  ctx.stroke();
-  for (const p of points) {
-    const v = p.rss[key];
-    if (!bounds || v <= bounds.limit) continue;
-    ctx.fillStyle = v > bounds.danger ? '#ad4950' : '#a16a10';
-    ctx.beginPath();
-    ctx.arc(x(p.ts), y(v), 3, 0, 2 * Math.PI);
-    ctx.fill();
-  }
-  ctx.fillStyle = '#087d58';
-  ctx.beginPath();
-  ctx.arc(x(last.ts), y(last.rss[key]), 3, 0, 2 * Math.PI);
-  ctx.fill();
-  for (const t of alerts) {
-    const xx = x(t);
-    ctx.strokeStyle = '#9b3036';
-    ctx.lineWidth = 1;
-    ctx.setLineDash([3, 3]);
-    ctx.beginPath();
-    ctx.moveTo(xx, top);
-    ctx.lineTo(xx, bottom);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = '#9b3036';
-    ctx.beginPath();
-    ctx.moveTo(xx - 4, top);
-    ctx.lineTo(xx + 4, top);
-    ctx.lineTo(xx, top + 6);
-    ctx.fill();
-  }
-  ctx.fillStyle = '#516660';
-  ctx.textAlign = 'left';
-  ctx.fillText(clock(start), left, height - 6);
-  ctx.textAlign = 'right';
-  ctx.fillText(clock(end), right, height - 6);
+  const hint = $('rss-hint');
+  hint.textContent = state.rss_error ? '현재 RSS를 표시할 수 없습니다.' :
+      measuring ? '정상 기준 측정 결과는 아래 기준값 카드에서 확인할 수 있습니다.' :
+      !showZones ? '정상 기준을 저장하면 구간별 경계가 표시됩니다.' :
+      value == null ? '감시를 시작하면 현재 RSS 위치가 표시됩니다.' :
+      state.phase === 'frozen' ? '동결 전 마지막 RSS 측정값입니다.' : '';
+  hint.hidden = !hint.textContent;
 }
 async function fetchJSON(url, options) {
   const r = await fetch(url, options);
@@ -389,8 +344,7 @@ document.querySelectorAll('[data-act]').forEach(b => {
   b.addEventListener('click', () => action(b.dataset.act));
 });
 $('target-select').addEventListener('change', e => action('select', {target: e.target.value}));
-$('region').addEventListener('change', draw);
-window.addEventListener('resize', draw);
+$('region').addEventListener('change', renderMemoryScale);
 $('map-view').addEventListener('toggle', async () => {
   if (!$('map-view').open) return;
   const pid = state?.pid;

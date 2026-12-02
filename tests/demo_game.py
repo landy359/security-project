@@ -74,8 +74,9 @@ def controls(root):
     status.grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 10))
 
     def show():
+        code_state = "정상" if plugin.version == 1 else "변조 상태"
         status.configure(
-            text=f"추가 RSS 부하 {len(memory.blocks)/4:g} MiB / 64 MiB   ·   모듈 v{plugin.version}"
+            text=f"추가 RSS 부하 {len(memory.blocks)/4:g} MiB / 64 MiB   ·   코드 {code_state}"
         )
 
     def change(count):
@@ -86,11 +87,19 @@ def controls(root):
         plugin.select(version)
         show()
 
-    for i, (label, count) in enumerate([("+0.25 MiB", 1), ("+1 MiB", 4), ("+8 MiB", 32)]):
-        ttk.Button(panel, text=label, command=lambda n=count: change(n)).grid(row=1, column=i)
-    ttk.Button(panel, text="메모리 해제", command=lambda: change(0)).grid(row=2, column=0)
-    ttk.Button(panel, text="v2로 교체", command=lambda: switch(2)).grid(row=2, column=1)
-    ttk.Button(panel, text="v1 복원", command=lambda: switch(1)).grid(row=2, column=2)
+    for i, count in enumerate((1, 4, 8, 16, 32)):
+        ttk.Button(panel, text=f"+{count / 4:g} MiB", command=lambda n=count: change(n)).grid(
+            row=1 + i // 3, column=i % 3, sticky="ew", padx=2, pady=2
+        )
+    ttk.Button(panel, text="메모리 해제", command=lambda: change(0)).grid(
+        row=2, column=2, sticky="ew", padx=2, pady=2
+    )
+    ttk.Button(panel, text="코드 변조", command=lambda: switch(2)).grid(
+        row=3, column=0, sticky="ew", padx=2, pady=(8, 2)
+    )
+    ttk.Button(panel, text="복원", command=lambda: switch(1)).grid(
+        row=3, column=1, sticky="ew", padx=2, pady=(8, 2)
+    )
     show()
 
 

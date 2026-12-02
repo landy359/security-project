@@ -120,36 +120,35 @@
     <div class="card-head">
      <div>
       <h2>
-       메모리 추이
+       메모리 사용량 (RSS)
       </h2>
       <p id="interval">
       </p>
      </div>
      <label>
       표시 영역
-      <select aria-label="그래프 RSS 영역" id="region">
+      <select aria-label="RSS 표시 영역" id="region">
       </select>
      </label>
     </div>
-    <canvas aria-label="선택한 영역의 RSS, 주의 및 위험 경계와 이상 시점" id="chart" role="img">
-    </canvas>
-    <div class="legend">
-     <span class="rss-line">
-      RSS
-     </span>
-     <span class="limit-line">
-      정상 Limit
-     </span>
-     <span class="danger-line">
-      위험 경계
-     </span>
-     <span>
-      ● RSS 경고
-     </span>
-     <span>
-      ▼ 해시 불일치
-     </span>
+    <div class="rss-reading">
+     <strong id="rss-reading">—</strong>
+     <span class="badge info" id="rss-level">감시 대기</span>
     </div>
+    <div class="rss-scale" id="rss-scale" aria-hidden="true">
+     <div class="rss-track">
+      <span class="rss-zone rss-safe"></span>
+      <span class="rss-zone rss-caution"></span>
+      <span class="rss-zone rss-critical"></span>
+     </div>
+     <span class="rss-marker" id="rss-marker" hidden></span>
+    </div>
+    <ul class="rss-legend" id="rss-legend" hidden>
+     <li><span class="rss-swatch rss-safe"></span><strong>안정</strong> <span id="rss-safe-range"></span></li>
+     <li><span class="rss-swatch rss-caution"></span><strong>주의</strong> <span id="rss-caution-range"></span></li>
+     <li><span class="rss-swatch rss-critical"></span><strong>위험</strong> <span id="rss-critical-range"></span></li>
+    </ul>
+    <p class="rss-hint" id="rss-hint">정상 기준을 저장하면 구간별 경계가 표시됩니다.</p>
    </section>
    <div class="twocol">
     <section class="card">
