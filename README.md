@@ -1,8 +1,10 @@
-# MemWatch v5
+# MemWatch v6
 
-최신 버전은 [MemWatch-v5](MemWatch-v5/) 폴더에 있다. [v5 사용법과 코드 구조](MemWatch-v5/README.md)에서 자동 측정, 직접 측정, 경고 대응 방법을 확인할 수 있다. 이전 버전은 [v4 폴더](MemWatch-v4/)와 저장소 최상위(v3)에 있다.
+최신 버전은 [MemWatch-v6](MemWatch-v6/) 폴더에 있다. [v6 사용법과 코드 구조](MemWatch-v6/README.md)에서 자동 측정, 직접 측정, 경고 대응 방법을 확인할 수 있다. 이전 버전은 [v5](MemWatch-v5/), [v4](MemWatch-v4/)와 저장소 최상위(v3)에 있다.
 
-## v5 빠른 시작
+v6에서는 **무결성 시연용 이미지 뷰어**와 **무결성 시연용 지뢰찾기**에서 같은 도구로 메모리 경고, 코드 불일치, 동결과 복원을 실습할 수 있다. 두 앱의 정상 기준과 기록은 별도로 저장한다.
+
+## v6 빠른 시작
 
 Docker 환경을 처음 만든다면 아래 [Docker Desktop 설치 안내](#b-docker-desktop에서-실행)의 1~2단계를 먼저 진행한다. Ubuntu 데스크톱 터미널에서 다음 명령을 실행한다.
 
@@ -11,21 +13,21 @@ sudo apt update
 sudo apt install git python3 python3-venv python3-tk build-essential
 cd /config
 git clone https://github.com/landy359/security-project.git
-cd security-project/MemWatch-v5
+cd security-project/MemWatch-v6
 ```
 
-이미 저장소를 받았다면 위의 복제 단계 대신 저장소 최상위에서 `git pull --ff-only origin main` 후 `cd MemWatch-v5`로 이동한다. 이후 아래 명령으로 설치하고 실행한다.
+이미 저장소를 받았다면 위의 복제 단계 대신 저장소 최상위에서 `git pull --ff-only origin main` 후 `cd MemWatch-v6`로 이동한다. 이후 아래 명령으로 설치하고 실행한다.
 
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 sh scripts/install-desktop-launcher.sh
-sh scripts/memwatch-v5-execute.sh
+sh scripts/memwatch-v6-execute.sh
 ```
 
-[대시보드](http://127.0.0.1:5000)에서 **자동 측정 시작**을 누른다. 내장 앱이 예제 동작을 수행하며 기본 36개 표본을 수집한다. 결과를 확인한 뒤 **저장하고 감시 시작**을 누른다. 다음부터는 Ubuntu 바탕화면의 **v5 MemWatch 실행** 아이콘을 사용한다.
+[대시보드](http://127.0.0.1:5000)에서 감시 대상을 선택한 뒤 **자동 측정 시작**을 누른다. 기본 선택은 **무결성 시연용 이미지 뷰어**다. 내장 앱이 예제 동작을 수행하며 기본 36개 표본을 수집한다. 결과를 확인한 뒤 **저장하고 감시 시작**을 누른다. 다음부터는 Ubuntu 바탕화면의 **v6 MemWatch 실행** 아이콘을 사용한다.
 
-v3, v4, v5는 5000번 포트를 공유한다. 버전을 바꾸려면 기존 서버의 터미널에서 Ctrl+C로 종료한다. v5 시연 데이터는 `/config/memwatch-data-v5`에 따로 저장한다.
+v3부터 v6까지는 5000번 포트를 공유한다. 버전을 바꾸려면 기존 서버의 터미널에서 Ctrl+C로 종료한다. v6 시연 데이터는 `/config/memwatch-data-v6`에 따로 저장한다.
 
 ---
 
