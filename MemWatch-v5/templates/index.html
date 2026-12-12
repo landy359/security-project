@@ -1,0 +1,158 @@
+{% from 'icons.html' import icon %}
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="control-token" content="{{ token }}">
+  <link rel="icon" href="/static/icon.svg">
+  <title>MemWatch v5 · 감시 대시보드</title>
+  <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+  <script defer src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</head>
+<body>
+  <header><div class="wrap mast">
+    <a class="brand" href="#overview"><span class="logo">{{icon('pulse')}}</span>MemWatch <small>v5</small></a>
+    <nav>
+      <a href="#overview" id="nav-home">{{icon('grid')}}대시보드</a>
+      <a href="#events" id="nav-log">{{icon('history')}}이벤트 기록</a>
+    </nav>
+    <span id="connection" role="status">연결 중</span>
+    <button class="quiet" id="help" aria-label="도움말">{{icon('help')}}<span>도움말</span></button>
+  </div></header>
+  <main class="wrap">
+    <div class="heading">
+      <h1 id="page-title">감시 대시보드</h1>
+      <div class="target">
+        <label for="target-select">감시 대상</label>
+        <div class="picker">{{icon('monitor')}}<select id="target-select" disabled></select>{{icon('down')}}</div>
+      </div>
+    </div>
+    <div role="alert" id="notice" hidden></div>
+    <div id="overview" hidden>
+      <ol id="pathway" aria-label="감시 진행 단계">
+        <li><span>1</span>정상 측정</li><li><span>2</span>확인 및 저장</li><li><span>3</span>실시간 감시</li>
+      </ol>
+      <section id="hero" class="card">
+        <img class="art" src="{{url_for('static',filename='chip.svg')}}" alt="">
+        <div class="intro">
+          <div class="line"><span class="pill" id="phase"></span><small id="meta"></small></div>
+          <h2 id="headline" aria-live="polite"></h2>
+          <p id="guide"></p>
+          <div id="countdown" hidden>
+            <strong id="time-left"></strong>
+            <progress max="10" id="restore-progress" aria-label="코드 재검사까지 남은 시간"></progress>
+          </div>
+          <ul id="warnings" hidden></ul>
+          <div id="progress-box" hidden>
+            <div class="line"><strong id="run"></strong><span id="count"></span></div>
+            <progress id="progress" aria-label="기준 측정 진행률"></progress>
+            <div class="line"><span id="activity"></span><span id="eta"></span></div>
+          </div>
+          <div class="actions">
+            <button class="primary" id="main-action" data-act="guided">{{icon('play')}}<span></span></button>
+            <button data-act="approve">이번 경고 허용</button>
+            <button data-act="freeze">대상 동결</button>
+            <button data-act="force_resume" class="risk">강제 재개</button>
+            <button data-act="stop">감시 중지</button>
+            <button data-act="save">저장만 하기</button>
+            <button id="options">{{icon('settings')}}<span>측정 옵션</span></button>
+            <button id="close" data-act="close">대상 종료</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="how">
+        <h2>처음 사용하시나요?</h2>
+        <ol class="steps">
+          <li><span>{{icon('pulse')}}</span><div><b id="step-one">정상 기준 측정</b><p id="step-hint"></p></div></li>
+          <li><span>{{icon('report')}}</span><div><b>측정 결과 확인</b><p>결과를 보고 직접 저장해요.</p></div></li>
+          <li><span>{{icon('shield')}}</span><div><b>실시간 감시</b><p>메모리와 코드 변화를 감시해요.</p></div></li>
+        </ol>
+      </section>
+
+      <div id="metrics" hidden>
+        <section class="card">
+          <div class="line"><h2>{{icon('pulse')}}메모리 사용량</h2><select id="region" aria-label="메모리 표시 영역"></select></div>
+          <div class="reading"><strong id="rss-reading"></strong> MiB <span class="pill" id="rss-level"></span></div>
+          <div id="scale" aria-hidden="true"><span id="marker"></span></div>
+          <div class="legend" id="legend"><span>안정</span><span id="warn-limit"></span><span id="danger-limit"></span></div>
+          <small id="rss-note"></small>
+        </section>
+        <section class="card">
+          <div class="line"><h2>{{icon('shield')}}코드 무결성</h2><button data-act="hash">지금 검사</button></div>
+          <strong id="hash-status"></strong>
+          <p id="hash-summary"></p>
+          <small id="next-check"></small>
+          <details id="hash-details"><summary>검사 범위와 차이</summary>
+            <p id="hash-explanation"></p>
+            <details><summary>기술 정보</summary><pre id="hash-detail"></pre></details>
+          </details>
+        </section>
+      </div>
+
+      <details id="walkthrough" class="card" hidden>
+        <summary>{{icon('play')}}지뢰찾기에서 시연해 보기</summary>
+        <ol>
+          <li><b>정상 동작 확인</b><p>게임판에서 칸을 열고 오른쪽 클릭으로 깃발을 표시하세요. 새 게임을 시작해도 감시가 유지돼요.</p></li>
+          <li><b>메모리 주의와 위험</b><p>시연 도구에서 +0.25 MiB씩 늘려 주의가 뜨면 이번 경고 허용을 눌러 보세요. 위험에 진입하면 바로 코드를 검사해요. 메모리 해제로 사용량을 줄이세요.</p></li>
+          <li><b>동결과 복원</b><p>게임의 코드 변조를 누르고 대시보드에서 지금 검사를 선택하세요. 동결되면 게임이 입력을 받지 않아요. 이 시연에서만 강제 재개를 확인하고 10초 안에 게임의 복원을 누른 뒤 지금 검사로 확인하세요.</p></li>
+        </ol>
+      </details>
+      <section id="details" class="card" hidden>
+        <details id="regions">
+          <summary id="regions-title">영역별 메모리와 정상 기준</summary>
+          <p id="base-meta"></p>
+          <div class="scroll">
+            <table><thead id="memory-head"></thead><tbody id="memory-rows"></tbody></table>
+          </div>
+          <small>단위 MiB · 경계값을 초과할 때 다음 단계로 바뀝니다.</small>
+          <details id="extra"><summary>작업 중 추가된 실행 매핑</summary><pre id="optional"></pre></details>
+          <details id="map-view"><summary>현재 매핑 주소와 권한 보기</summary><p id="map-note"></p><pre id="map-rows"></pre></details>
+        </details>
+      </section>
+      <section class="card" id="recent">
+        <div class="line"><h2>최근 활동</h2><a href="#events">전체 기록 {{icon('next')}}</a></div>
+        <div id="recent-list"></div>
+      </section>
+      <footer><span id="interval"></span><span id="updated"></span></footer>
+    </div>
+    <section class="card" id="events" hidden>
+      <a href="#overview" id="back"></a>
+      <div class="line"><h2>이벤트 기록</h2><a class="button" href="/api/report.csv" id="export">{{icon('download')}}CSV 저장</a></div>
+      <form id="filter">
+        <input aria-label="이벤트 검색" id="query" placeholder="내용, PID 또는 유형 검색" type="search">
+        <select aria-label="이벤트 수준" id="level">
+          <option value="">모든 수준</option><option value="danger">위험</option><option value="warning">주의</option>
+          <option value="unknown">미확인</option><option value="ok">정상</option><option value="info">정보</option>
+        </select>
+        <button class="primary">검색</button><button type="reset">초기화</button>
+      </form>
+      <p id="filter-note" role="status"></p>
+      <div id="event-list"></div>
+      <button hidden id="more">이전 기록 더 보기</button>
+    </section>
+  </main>
+  <button id="alert-link" hidden></button>
+  <dialog id="modal" aria-labelledby="modal-title">
+    <div class="line"><h2 id="modal-title"></h2><button class="quiet" id="dismiss" aria-label="닫기">{{icon('close')}}</button></div>
+    <div id="help-text" hidden>
+      <h3>처음이라면</h3><p>감시할 앱을 고르고 측정을 시작하세요. 정상 기준은 평소 메모리 사용 범위와 실행 코드의 지문입니다. 신뢰할 수 있는 상태에서만 저장하세요.</p>
+      <h3>자동 측정과 직접 측정</h3><p>내장 앱은 예제 동작을 반복할 수 있어요. 평소 큰 파일을 다루거나 등록 앱을 쓰면 직접 측정으로 실제 작업을 포함하세요. 측정 도중에는 메모리 추가나 코드 변조를 하지 마세요.</p>
+      <h3>경고가 뜨면</h3><p>주의는 평소보다 메모리를 더 쓰는 상태예요. 위험 단계에서는 코드를 즉시 확인해요. 코드가 다르면 앱이 동결돼요. 원인을 모르면 강제 재개하지 마세요.</p>
+      <h3>대상을 바꾸려면</h3><p>감시 중지는 앱만 실행된 상태로 남겨요. 대상 종료를 누르면 다른 앱을 선택할 수 있어요. 앱마다 기준과 기록이 따로 저장됩니다.</p>
+    </div>
+    <div id="choices" hidden>
+      <p id="choice-note"></p>
+      <button data-act="guided"><b>자동 측정</b><span>앱이 예제 동작을 반복해요. 끝나면 결과만 확인하세요.</span></button>
+      <button data-act="calibrate_manual"><b>직접 측정</b><span>평소처럼 사용하고 각 회차를 직접 마쳐요.</span></button>
+      <button data-act="calibrate"><b>고정 표본 측정</b><span>직접 플레이하세요. 최소 표본이 쌓이면 앱이 자동으로 다시 열려요.</span></button>
+      <button data-act="launch"><b>대상만 실행</b><span>측정과 감시 없이 앱만 열어요.</span></button>
+    </div>
+    <div id="confirm-box" hidden>
+      <p id="confirm-text"></p>
+      <div class="actions"><button id="cancel">취소</button><button id="confirm" class="primary"></button></div>
+    </div>
+  </dialog>
+</body>
+</html>
