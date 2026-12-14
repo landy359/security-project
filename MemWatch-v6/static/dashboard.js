@@ -120,7 +120,8 @@ function plan(s) {
       guide = '대상 동결 여부를 확인하고 앱을 종료하세요.';
     } else if (danger) {
       tone = 'danger';
-      title = '메모리 위험 경계를 넘었어요';
+      const risks = Object.keys(s.issues).filter(key => s.issues[key].level === 'danger');
+      title = risks.length === 1 ? labels[risks[0]] + ' 메모리가 위험 경계를 넘었어요' : '여러 메모리 영역이 위험 경계를 넘었어요';
       guide = s.demo ? '추가한 메모리를 해제하고 아래 코드 검사 결과를 확인하세요.' :
         '위험에 진입하면 즉시 코드를 검사해요. 사용량을 줄이거나 앱을 동결해 원인을 확인하세요.';
     } else if (s.rss_error || !s.rss || h?.result !== 'match') {
@@ -129,7 +130,8 @@ function plan(s) {
       guide = s.rss_error || (h?.retry ? '자동으로 다시 검사하고 있어요.' : '검사 범위와 읽기 오류를 확인하세요.');
     } else if (issues.length) {
       tone = 'warning';
-      title = s.allowed ? '이번 메모리 경고를 허용했어요' : '메모리 사용량이 평소보다 높아요';
+      const area = issues.length === 1 ? labels[Object.keys(s.issues)[0]] + ' ' : '';
+      title = s.allowed ? '이번 메모리 경고를 허용했어요' : area + '메모리 사용량이 평소보다 높아요';
       guide = s.allowed ? '정상 기준과 위험 경계는 유지돼요. 경고 영역이나 단계가 바뀌면 허용이 끝납니다.' :
         '예상한 작업이라면 이번 경고를 허용할 수 있어요. 허용 전에 코드를 다시 검사합니다.';
     } else {
@@ -155,7 +157,6 @@ function render(s) {
     text('demo-normal', isViewer(s.target)
       ? '예제를 열고 확대, 축소, 원본을 차례로 눌러 보세요. 닫기를 눌러도 감시는 유지돼요.'
       : '게임판에서 칸을 열고 오른쪽 클릭으로 깃발을 표시하세요. 새 게임을 시작해도 감시가 유지돼요.');
-    $('region').value = 'auto';
     $('hash-details').open = false;
     $('recent-list').replaceChildren();
   }
@@ -231,7 +232,7 @@ function render(s) {
   $('map-view').hidden = !s.pid;
   if (newPhase) $('regions').open = !!s.candidate;
   if (newPhase && ['frozen','review'].includes(phase) && !logPage()) window.scrollTo(0,0);
-  renderMemory();
+  renderMemory(s);
   renderIntegrity(s);
   renderTable(s);
   text('interval','Linux · 메모리 ' + s.settings.rss_seconds + '초마다 · 코드 ' + s.settings.hash_seconds + '초마다 검사');
@@ -242,35 +243,50 @@ function render(s) {
   route(false);
 }
 
-function renderMemory() {
-  if (!state) return;
-  const s = state;
-  // If just one region spikes, a green total can obscure the alert.
-  const rank = i => (i.level === 'danger' ? 1 : 0);
-  const worst = Object.entries(s.issues).sort(([,a],[,b]) =>
-    rank(b) - rank(a) || b.percent - a.percent)[0]?.[0] || 'total';
-  const key = $('region').value === 'auto' ? worst : $('region').value;
-  $('region').options[0].text = '자동 · ' + labels[worst];
-  const b = isLive(s) ? s.bounds?.[key] : null;
-  const value = s.rss?.[key];
-  const severity = s.issues[key]?.level || 'ok';
-  text('rss-reading',fmt(value));
-  const zone = b && value != null;
-  $('rss-level').className = 'pill ' + (zone ? severity : 'info');
-  text('rss-level',!b ? '측정 중' : !zone ? '미확인' : severity === 'ok' ? '안정' : levels[severity]);
-  $('scale').classList.toggle('neutral',!zone);
-  $('legend').hidden = $('marker').hidden = !zone;
-  if (zone) {
+// Keep one fixed row per region. The server classifies in KiB before display rounding.
+const meters = new Map([['total', {
+  reading: $('rss-reading'), track: $('scale'), status: $('rss-level'),
+  warning: $('warn-limit'), danger: $('danger-limit')
+}]]);
+for (const [key, label] of Object.entries(labels)) {
+  if (key === 'total') continue;
+  const row = element('tr'), name = element('th',label);
+  name.scope = 'row';
+  const reading = element('td'), warning = element('td'), danger = element('td');
+  const track = element('div',null,'rss-track neutral'), status = element('span');
+  track.setAttribute('aria-hidden','true');
+  const graph = element('td'), badge = element('td');
+  graph.append(track);
+  badge.append(status);
+  row.append(name,reading,graph,warning,danger,badge);
+  $('region-bars').append(row);
+  meters.set(key,{reading,track,status,warning,danger});
+}
+
+function renderMemory(s) {
+  const live = isLive(s);
+  for (const [key,m] of meters) {
+    const b = live ? s.bounds?.[key] : null;
+    const value = s.rss_error ? null : s.rss?.[key];
+    const known = !!b && value != null;
+    const level = known ? s.issues[key]?.level || 'ok' : 'info';
+    const total = key === 'total';
+    m.reading.textContent = fmt(value);
+    m.status.className = 'pill ' + level;
+    m.status.textContent = s.calibration ? '측정 중' : !known ? '미확인' : level === 'ok' ? '안정' : levels[level];
+    m.warning.textContent = (total ? '주의 > ' : '') + fmt(b?.limit);
+    m.danger.textContent = (total ? '위험 > ' : '') + fmt(b?.danger);
+    if (total) $('legend').hidden = !b;
+    m.track.classList.toggle('neutral',!known);
+    if (!known) continue;
     const max = Math.max(b.danger * 1.15,value * 1.05);
     for (const [name,n] of Object.entries({safe:b.limit,warn:b.danger,now:value})) {
-      $('scale').style.setProperty('--'+name,(n*100/max)+'%');
+      m.track.style.setProperty('--'+name,(n*100/max)+'%');
     }
-    text('warn-limit','주의 > ' + fmt(b.limit));
-    text('danger-limit','위험 > ' + fmt(b.danger));
   }
-  const pinned = key !== worst && Object.keys(s.issues).length > 0;
-  text('rss-note',pinned ? labels[key] + ' 고정 · ' + labels[worst] + ' 영역도 확인하세요.' : s.phase === 'frozen' ? '동결 직전 마지막 측정값' :
-    !b ? '측정이 끝나면 영역별 경계를 계산해요.' : '실제 상주 메모리(RSS) · 단위 MiB');
+  text('rss-note',s.rss_error ? '메모리 측정값을 확인할 수 없어요.' :
+    s.phase === 'frozen' ? '동결 직전 마지막 측정값' :
+    s.calibration ? '측정이 끝나면 영역별 경계를 계산해요.' : '다섯 영역의 합계 · 검은 선은 현재 사용량');
 }
 function describeHash(h) {
   const changes = h.changes || [];
@@ -542,9 +558,6 @@ $('confirm').onclick = () => {
 };
 for (const button of document.querySelectorAll('[data-act]')) button.onclick = () => requestAction(button);
 $('target-select').onchange = e => action('select',{target:e.target.value});
-$('region').add(new Option('자동 · 전체','auto'));
-for (const [key,label] of Object.entries(labels)) $('region').add(new Option(label,key));
-$('region').onchange = renderMemory;
 $('map-view').ontoggle = async () => {
   if (!$('map-view').open) return;
   const pid = state.pid;

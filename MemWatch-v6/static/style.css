@@ -93,12 +93,12 @@ progress::-webkit-progress-value{background:var(--blue);border-radius:10px;trans
 #metrics{grid-template-columns:1.35fr 1fr}
 #metrics>*{min-width:0}
 #metrics h2 .icon{color:var(--blue);width:21px;height:21px}
-#metrics select,#metrics button{min-height:34px;font-size:13px;padding:0 10px}
+#metrics button{min-height:34px;font-size:13px;padding:0 10px}
 .reading{color:var(--sub);margin:15px 0 19px}
 .reading strong{color:var(--ink);font-size:34px;line-height:1.2}
-#scale{height:14px;position:relative;border-radius:5px;background:linear-gradient(to right,#28c093 var(--safe),white var(--safe) calc(var(--safe) + 2px),#ffc44a calc(var(--safe) + 2px) var(--warn),white var(--warn) calc(var(--warn) + 2px),#f86672 calc(var(--warn) + 2px))}
-#scale.neutral{background:#dce4f6}
-#marker{position:absolute;left:var(--now);top:-6px;height:26px;width:5px;transform:translateX(-50%);background:#142038;border-radius:4px;box-shadow:0 0 0 2px white}
+.rss-track{height:14px;position:relative;border-radius:5px;background:linear-gradient(to right,#28c093 var(--safe),white var(--safe) calc(var(--safe) + 2px),#ffc44a calc(var(--safe) + 2px) var(--warn),white var(--warn) calc(var(--warn) + 2px),#f86672 calc(var(--warn) + 2px))}
+.rss-track.neutral{background:#dce4f6}
+.rss-track:not(.neutral)::after{content:"";position:absolute;left:var(--now);inset-block:-5px;width:4px;transform:translateX(-50%);background:#142038;border-radius:4px;box-shadow:0 0 0 2px white}
 .legend{font-size:13px;color:var(--sub);margin:14px 0 6px;gap:6px 14px;flex-wrap:wrap}
 .legend span:before{background:#28c093;margin-right:5px}
 .legend span:nth-child(2):before{background:#ffc44a}
@@ -234,7 +234,7 @@ dialog p{font-size:15px;margin-top:8px}
 #overview[data-phase=review] .actions{gap:8px}
 #overview[data-phase=review] #regions-title{color:var(--ink)}
 #overview[data-phase=watching] #hero:not([data-tone=ok]) #phase{color:var(--ink)}
-@media(min-width:641px) and (max-height:780px){
+@media(min-width:641px) and (max-height:910px){
  .heading{margin:13px 0 12px}
  .mast{height:55px}
  #overview{gap:12px}
@@ -255,3 +255,52 @@ dialog p{font-size:15px;margin-top:8px}
  #hero.expanded #headline{font-size:20px}
 }
 @media(max-width:365px){#pathway li span{display:none}}
+
+#metrics #breakdown{grid-column:1/-1;padding-block:15px}
+#breakdown .line{flex-wrap:wrap;gap:4px 12px;margin-bottom:6px}
+#breakdown h2 small{font-weight:500}
+#breakdown :is(th,td){background:none;padding:4px 10px;border:0}
+#breakdown tr>*:first-child{padding-left:0}
+#breakdown tr>*:last-child{padding-right:0}
+#breakdown tr>*:nth-child(3){width:48%;text-align:left;padding-inline:22px}
+#breakdown thead th{font-size:12px;font-weight:500}
+#breakdown tbody :is(th,td:nth-child(2)){color:var(--ink);font-weight:650}
+#breakdown td{color:var(--sub)}
+#breakdown .pill{font-size:12px;justify-content:center;min-width:54px;padding:2px 8px}
+#breakdown .rss-track{height:9px}
+#breakdown .rss-track::after{inset-block:-3px;width:3px}
+@media(max-width:850px){
+ #breakdown tr>*:nth-child(3){width:40%;padding-inline:12px}
+ #breakdown :is(th,td){padding-inline:6px}
+}
+@media(max-width:560px){
+ #breakdown tr>:is(:nth-child(4),:nth-child(5)){display:none}
+ #breakdown tr>*:nth-child(3){width:auto}
+ #breakdown .line small{font-size:12px}
+ #breakdown :is(th,td){padding-inline:4px}
+}
+@media(min-width:641px) and (max-height:910px){
+ #metrics{row-gap:10px}
+ #overview:is([data-phase=watching],[data-phase=frozen]){gap:10px}
+ #hero.expanded{padding-block:12px}
+ #hero.expanded .actions{margin-top:9px}
+ #metrics .card{padding-block:12px}
+ #metrics #hash-status{margin:4px 0}
+ #metrics #hash-details{margin-top:4px}
+ #metrics #hash-summary{font-size:13px}
+ #warnings{font-size:13px;margin-top:5px;gap:2px 12px}
+ #metrics #breakdown{padding-block:9px}
+ #breakdown :is(th,td){padding-block:2px}
+ #breakdown .line{margin-bottom:0}
+ #metrics .reading{margin:6px 0 12px}
+ #metrics .legend{margin:9px 0 2px}
+}
+
+@media(min-width:641px) and (max-height:755px){
+ .mast{height:48px}
+ .heading{margin-block:8px}
+ #hero.expanded #headline{font-size:20px;margin:4px 0 2px}
+ #metrics .reading strong{font-size:29px}
+ #hero.expanded .actions button{min-height:36px}
+ #breakdown :is(th,td){padding-block:1px}
+}
