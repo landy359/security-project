@@ -10,6 +10,8 @@ import time
 class ManagedProcess:
     def __init__(self, target):
         self.target = target
+        self.step_deadline = None
+        self.control_pipe = False
         self.ready_fd = None
         self.ready = False
         write_fd = None
@@ -29,15 +31,50 @@ class ManagedProcess:
     def start_child(self, target, write_fd):
         env = os.environ.copy()
         env.pop("MEMWATCH_READY_FD", None)
+        env.pop("MEMWATCH_PRACTICE", None)
+        env.pop("MEMWATCH_CONTROLS_LOCKED", None)
+        self.control_pipe = target.practice or target.controls_locked
+        if target.controls_locked:
+            env["MEMWATCH_CONTROLS_LOCKED"] = "1"
+        if target.practice:
+            env["MEMWATCH_PRACTICE"] = "1"
         if write_fd is not None:
             env["MEMWATCH_READY_FD"] = str(write_fd)
         return subprocess.Popen(
             target.argv,
             cwd=target.cwd,
             env=env,
-            stdin=subprocess.DEVNULL,
+            stdin=subprocess.PIPE if self.control_pipe else subprocess.DEVNULL,
+            stdout=subprocess.PIPE if target.practice else None,
             pass_fds=(write_fd,) if write_fd is not None else (),
         )
+
+    def practice_step(self, now):
+        """Wait across ticks so a slow UI never blocks monitoring requests."""
+        if self.step_deadline is None:
+            self.child.stdin.write(b"S")
+            self.child.stdin.flush()
+            self.step_deadline = now + 5
+        if select.select([self.child.stdout], [], [], 0)[0]:
+            reply = os.read(self.child.stdout.fileno(), 256)
+            if not reply.endswith(b"\n"):
+                raise OSError("예제 동작 확인 실패")
+            self.step_deadline = None
+            return reply.decode().strip()
+        if now >= self.step_deadline:
+            raise OSError("예제 앱이 응답하지 않아 측정을 중단했습니다.")
+        return None
+
+    def show_review(self):
+        if self.control_pipe:
+            self.child.stdin.write(b"R")
+            self.child.stdin.flush()
+
+    def finish_practice(self):
+        if not self.control_pipe:
+            return
+        self.child.stdin.write(b"D")
+        self.child.stdin.flush()
 
     def alive(self):
         return self.child.poll() is None
@@ -94,3 +131,7 @@ class ManagedProcess:
             except subprocess.TimeoutExpired:
                 self.child.kill()
         self.child.wait(timeout=3)
+        if getattr(self, "control_pipe", False):
+            self.child.stdin.close()
+            if self.child.stdout:
+                self.child.stdout.close()

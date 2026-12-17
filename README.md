@@ -1,84 +1,10 @@
-# MemWatch v6
+# MemWatch v6 · 실행 중 프로세스의 메모리 이상 및 코드 변조 탐지
 
-최신 버전은 [MemWatch-v6](MemWatch-v6/) 폴더에 있다. [v6 사용법과 코드 구조](MemWatch-v6/README.md)에서 자동 측정, 직접 측정, 경고 대응 방법을 확인할 수 있다. 이전 버전은 [v5](MemWatch-v5/), [v4](MemWatch-v4/)와 저장소 최상위(v3)에 있다.
+MemWatch는 Linux에서 선택한 프로그램을 실행하고, 영역별 실제 상주 메모리(RSS)와 네이티브 실행 코드의 변경을 감시한다. 웹에서 프로그램을 선택하면 해당 프로그램의 기준값, 경고, 이벤트와 리포트를 확인할 수 있다. 기본 대상은 이미지 뷰어와 지뢰찾기다.
 
-v6에서는 **무결성 시연용 이미지 뷰어**와 **무결성 시연용 지뢰찾기**에서 같은 도구로 메모리 경고, 코드 불일치, 동결과 복원을 실습할 수 있다. 두 앱의 정상 기준과 기록은 별도로 저장한다.
+**최신 버전은 저장소 최상위에서 실행한다.** 이전 버전은 [v3](history/MemWatch-v3/), [v4](history/MemWatch-v4/), [v5](history/MemWatch-v5/)에 보관한다.
 
-## v6 빠른 시작
-
-Docker 환경을 처음 만든다면 아래 [Docker Desktop 설치 안내](#b-docker-desktop에서-실행)의 1~2단계를 먼저 진행한다. Ubuntu 데스크톱 터미널에서 다음 명령을 실행한다.
-
-```bash
-sudo apt update
-sudo apt install git python3 python3-venv python3-tk build-essential
-cd /config
-git clone https://github.com/landy359/security-project.git
-cd security-project/MemWatch-v6
-```
-
-이미 저장소를 받았다면 위의 복제 단계 대신 저장소 최상위에서 `git pull --ff-only origin main` 후 `cd MemWatch-v6`로 이동한다. 이후 아래 명령으로 설치하고 실행한다.
-
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-sh scripts/install-desktop-launcher.sh
-sh scripts/memwatch-v6-execute.sh
-```
-
-[대시보드](http://127.0.0.1:5000)에서 감시 대상을 선택한 뒤 **자동 측정 시작**을 누른다. 기본 선택은 **무결성 시연용 이미지 뷰어**다. 내장 앱이 예제 동작을 수행하며 기본 36개 표본을 수집한다. 결과를 확인한 뒤 **저장하고 감시 시작**을 누른다. 다음부터는 Ubuntu 바탕화면의 **v6 MemWatch 실행** 아이콘을 사용한다.
-
-v3부터 v6까지는 5000번 포트를 공유한다. 버전을 바꾸려면 기존 서버의 터미널에서 Ctrl+C로 종료한다. v6 시연 데이터는 `/config/memwatch-data-v6`에 따로 저장한다.
-
----
-
-# MemWatch v3
-
-정보보호 팀 프로젝트. Linux에서 프로그램을 실행하고 메모리 사용량(RSS)과 파일 기반 실행 코드의 무결성을 감시한다. 웹 대시보드에서 이미지 뷰어 또는 지뢰찾기를 선택하고, 정상 기준을 수집한 뒤 경고와 이벤트를 확인할 수 있다.
-
-## 실행 전 준비
-
-- **Ubuntu 데스크톱 사용자**는 [A. Ubuntu에서 실행](#a-ubuntu에서-실행)을 따라간다.
-- **macOS·Windows 사용자**는 Docker Desktop을 설치하고 실행한 다음 [B. Docker Desktop에서 실행](#b-docker-desktop에서-실행)을 따라간다.
-- MemWatch는 Linux의 `/proc`로 메모리를 읽는다. Python 3.10 이상, Tkinter, Flask 및 그래픽 데스크톱 세션이 필요하다.
-
-## A. Ubuntu에서 실행
-
-Ubuntu 데스크톱에서 **터미널**을 연다. 모든 명령은 같은 터미널에서 순서대로 실행한다.
-
-### 1. Git과 Python 설치
-
-```bash
-sudo apt update
-sudo apt install git python3 python3-venv python3-tk
-python3 --version
-```
-
-### 2. 소스 받기
-
-```bash
-git clone https://github.com/landy359/security-project.git
-cd security-project
-ls app.py requirements.txt
-```
-
-`ls` 출력에 두 파일이 보이면 올바른 폴더다. 이미 저장소를 받아 뒀다면 해당 폴더로 이동한다. 이후 Python 명령은 이 폴더에서 실행한다.
-
-### 3. 가상환경 만들고 의존성 설치
-
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-```
-
-### 4. 서버 시작
-
-```bash
-.venv/bin/python app.py --bind 127.0.0.1
-```
-
-터미널에 실행 주소가 나오면 Ubuntu 브라우저에서 [MemWatch 대시보드](http://127.0.0.1:5000)를 열고 [처음 감시하기](#처음-감시하기)로 이동한다. 실행 중에는 터미널을 열어 둔다. 기준값과 이벤트는 기본적으로 저장소 안의 `data/`에 저장된다.
-
-## B. Docker Desktop에서 실행
+## 처음 설치하기
 
 ### 1. Ubuntu 컨테이너 만들기
 
@@ -94,117 +20,158 @@ docker run -d --name memwatch-webtop --shm-size=1g -p 127.0.0.1:3001:3001 -p 127
 
 호스트 브라우저에서 [Ubuntu 데스크톱](https://127.0.0.1:3001)을 열고 화면 안에서 **Terminal**을 실행한다. Webtop은 기본 설정에서 자체 서명 인증서를 사용한다. [LinuxServer Webtop 문서](https://docs.linuxserver.io/images/docker-webtop/#application-setup)
 
-### 3. Ubuntu 터미널에서 설치 및 실행
-
-아래 명령은 **브라우저 안에 열린 Ubuntu 터미널**에 입력한다. 소스는 컨테이너의 영구 저장 공간인 `/config`에 받는다.
+### 3. Ubuntu 터미널에서 v6 설치
 
 ```bash
 sudo apt update
-sudo apt install git python3 python3-venv python3-tk
+sudo apt install -y git python3 python3-venv python3-tk build-essential
 cd /config
 git clone https://github.com/landy359/security-project.git
 cd security-project
-python3 -m venv .venv
+python3 -m venv --system-site-packages .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python app.py --bind 0.0.0.0 --data /config/memwatch-data-v3
+sh scripts/install-desktop-launcher.sh
+sh scripts/memwatch-v6-execute.sh
 ```
 
-설치한 뒤 다시 실행할 때는 Ubuntu 터미널에서 `cd /config/security-project`와 마지막 줄의 서버 명령을 실행한다. 기존 수업 환경에서 공유 폴더에 복제해 둔 경우에는 `app.py`가 있는 실제 경로로 이동해서 같은 명령을 사용한다.
+호스트 브라우저에서 [대시보드](http://127.0.0.1:5000)를 연다. 다음부터는 Ubuntu 바탕화면의 **v6 MemWatch 실행** 아이콘을 사용한다. 종료할 때는 대시보드에서 대상을 종료하고 서버 터미널에서 Ctrl+C를 누른다.
 
-### 4. 대시보드 열기
+## 기존 GitHub 복제본 업데이트
 
-**호스트 브라우저**에서 [MemWatch 대시보드](http://127.0.0.1:5000)를 열어 Ubuntu 데스크톱과 나란히 배치한다. 앱 창은 Ubuntu 데스크톱에 열리고 감시 결과는 대시보드에 표시된다.
-
-## 처음 감시하기
-
-1. 대시보드에서 이미지 뷰어 또는 지뢰찾기를 선택한다.
-2. **작업을 마칠 때까지 측정**을 누르고 평소처럼 앱을 사용한다. 기본 최소 12개 표본이 모이면 **이번 실행 측정 완료**를 누른다. 기본 3회의 독립 실행을 완료한다.
-3. 영역별 측정값을 검토하고 **측정값 저장**을 누른다.
-4. **감시 시작**을 누르고 RSS 가로 막대, 경고, 이벤트가 갱신되는지 확인한다. 막대의 검은 표시선은 현재 RSS이며, 선택한 영역의 안정(초록)·주의(노랑)·위험(빨강) 경계를 함께 표시한다. 다른 환경이나 앱 버전에서 테스트할 때는 해당 환경에서 기준을 다시 측정한다.
-
-## 동결 후 재개
-
-- **일반 재개**는 해시 불일치로 동결된 대상을 정지 상태에서 검사한다. 기준 해시와 일치하면 재개한다.
-- **강제 재개**는 현재 검사 결과를 확인한 뒤 사용자가 선택할 수 있다. 일반 대상은 재개 직후 다시 검사하고, 불일치가 남으면 다시 동결한다. 시연 대상은 최대 10초 안에 게임 창에서 **복원**을 누른 뒤 **지금 검사**로 결과를 확인할 수 있다.
-- 코드 무결성 카드에는 파일 기반 실행 코드 검사 범위와 제외된 매핑 수가 표시된다. 감시 중 검사 실패는 제한적으로 재시도하며, 세 번 연속 미확인이면 **검증 불가**를 표시한다.
-
-## 시연 모드
-
-Docker의 Ubuntu XFCE에서는 바탕화면 아이콘으로 데모를 시작할 수 있다. 가상환경 설정을 끝낸 뒤, Ubuntu 터미널에서 저장소 폴더로 이동해 한 번 설치한다.
+실행 중인 서버를 종료한 뒤 Ubuntu 터미널에서 다음 명령을 실행한다. 다른 위치에 복제했다면 첫 줄을 해당 경로로 바꾼다. 이전 아이콘은 하위 폴더를 가리키므로 한 번 다시 설치한다.
 
 ```bash
-sudo apt install build-essential
+cd /config/security-project
+git switch main
+git pull --ff-only origin main
+python3 -m venv --system-site-packages .venv
+.venv/bin/python -m pip install -r requirements.txt
 sh scripts/install-desktop-launcher.sh
 ```
 
-기존 MemWatch 서버가 실행 중이면 종료한 뒤, 바탕화면에서 **MemWatch v3 실행**을 더블클릭한다. 아이콘은 데모 모듈을 빌드하고 서버를 실행한다. [대시보드](http://127.0.0.1:5000)를 열어 **대상 실행**을 누른다.
+기존 `/config/memwatch-data-v6`의 기준과 기록은 유지된다. 협업 시 변경 사항을 먼저 커밋하거나 별도로 보관한 뒤 업데이트한다.
 
-터미널에서 직접 실행할 수도 있다. 기존 서버를 실행한 터미널에서 먼저 `Ctrl+C`로 종료한다. Ubuntu 터미널에서 다음 명령을 실행한다. Docker를 사용 중이면 마지막 줄을 그 아래의 Docker용 명령으로 바꾼다.
+## v6 이미지 뷰어 시연
 
-```bash
-sudo apt install build-essential
-.venv/bin/python -m tests.build_demo
-.venv/bin/python app.py --demo --target demo --bind 127.0.0.1
-```
+바탕화면의 **v6 MemWatch 실행**은 **무결성 시연용 이미지 뷰어**를 먼저 선택한다. 상단 대상 목록에서 **무결성 시연용 지뢰찾기**로 바꿀 수 있다. 실행 중인 대상이 있으면 먼저 **대상 종료**를 누른다. 일반 뷰어와 일반 지뢰찾기에는 시연 도구가 없다. 네 대상은 각각 별도의 정상 기준과 기록을 사용한다.
 
-```bash
-.venv/bin/python app.py --demo --target demo --bind 0.0.0.0 --data /config/memwatch-data-v3
-```
+1. **자동 측정 시작** → **저장하고 감시 시작**을 누른다. 뷰어에서 **예제 → 확대 → 축소 → 원본 → 닫기**로 정상 동작을 확인한다.
+2. **+0.25 MiB**씩 추가해 주의가 표시되면 **이번 경고 허용**을 누른다. 사용량을 더 늘려 위험 경계를 넘긴 뒤 대시보드에서 직접 **동결 → 일반 재개**를 누르고 뷰어에서 **메모리 해제**를 누른다.
+3. 메모리를 조금 추가하고 **코드 변조 → 지금 검사**를 누른다. 시연 모듈의 불일치로 동결되면 **재검사 후 일반 재개**가 거부되는지 확인한다.
+4. 이 시연에서만 **강제 재개**하고 복원하지 않은 채 10초를 기다린다. 재검사에서 다시 동결되면 **강제 재개 → 복원 → 지금 검사 → 메모리 해제** 순으로 조작한다. 코드 일치와 정상 감시를 확인한다.
 
-1. 시연 대상의 정상 기준을 측정하고 저장한다. 기준을 만드는 동안은 모듈 v1 상태에서 게임만 플레이한다.
-2. 감시를 시작한다. 게임 검증 창의 **+0.25 / +1 / +2 / +4 / +8 MiB**로 부하를 누적하고 **메모리 해제**로 초기화할 수 있다. **코드 변조**를 누르면 내장 시연 모듈이 바뀐다. 오른쪽 대시보드에서 **코드 불일치**, **동결**, Linux 상태 **T**를 확인한다.
-3. **일반 재개**를 누르면 코드가 여전히 불일치할 때 재개가 보류된다.
-4. **강제 재개**를 승인한 뒤 왼쪽에서 10초 안에 **복원**을 누르고, 대시보드에서 **지금 검사**를 눌러 **일치**를 확인한다.
+## 수업용 공유 폴더로 실행하는 경우
 
-## 종료
+1. Docker Desktop을 열고 `security-desktop` 컨테이너를 시작한다. 터미널에서는 `docker start security-desktop`으로 시작할 수 있다. 호스트의 `Codes/MemWatch-v6`가 컨테이너에서 `/workspace/MemWatch-v6`로 보이는 구성이다.
+2. [Ubuntu 데스크톱](https://127.0.0.1:3001)을 연다. 5000번 포트를 쓰는 이전 서버가 있다면 해당 터미널에서 Ctrl+C로 먼저 종료한다. Linux 바탕화면의 **v6 MemWatch 실행**을 더블 클릭한다. 처음에 실행 확인이 나오면 직접 설치한 파일인지 확인한다. XFCE가 지원하면 서버 터미널이 최소화되어 시작한다. 종료할 때는 상단 패널의 MemWatch-v6 터미널을 연다.
+3. [감시 대시보드](http://127.0.0.1:5000)를 연다. v6의 데이터는 `/config/memwatch-data-v6`에 따로 저장되며 v5의 기록을 가져오지 않는다.
+4. 시연할 때는 Ubuntu와 대시보드를 각각 별도 창으로 열어 화면 왼쪽과 오른쪽에 둔다. 종료할 때는 대시보드의 **대상 종료** → 서버 터미널에서 Ctrl+C 순으로 진행한다.
 
-1. 대시보드에서 **대상 종료**를 눌러 감시 중인 앱을 닫는다.
-2. 서버를 실행한 Ubuntu 터미널에서 `Ctrl+C`를 누른다.
-3. Docker를 사용했다면 호스트 터미널에서 `docker stop memwatch-webtop`을 실행한다. 기존 수업 컨테이너를 사용했다면 `docker stop security-desktop`을 실행한다.
+### 아이콘이 없는 환경
 
-## 코드와 폴더 구조
-
-```text
-security-project/
-├── app.py                  Flask 서버, 대시보드 API, 실행 옵션
-├── requirements.txt        Python 의존성
-├── image_viewer.py          기본 감시 대상인 이미지 뷰어
-├── minesweeper.py           기본 감시 대상인 지뢰찾기
-├── monitor/
-│   ├── engine.py           감시 상태, 해시 검사와 동결·재개 처리
-│   ├── memory.py           Linux /proc 기반 RSS·실행 코드 읽기
-│   ├── policy.py           RSS 기준값 계산과 경고 단계 판정
-│   ├── catalog.py          감시 대상 등록과 설정
-│   ├── target.py           대상 실행과 프로세스 상태 확인
-│   └── storage.py          SQLite 기준값과 이벤트 저장
-├── templates/index.html    대시보드 HTML
-├── static/                 대시보드 JavaScript와 CSS
-├── tests/                  단위·Linux 통합 테스트와 시연 모듈
-└── docs/monitoring.md      감시 방식과 상세 실행 옵션
-```
-
-## 테스트
-
-Ubuntu 데스크톱 터미널에서 `app.py`가 있는 폴더로 이동한다. 단위 테스트는 첫 줄로 실행할 수 있다. 전체 테스트는 C 컴파일러와 GUI 세션이 있는 환경에서 실행한다.
+Ubuntu XFCE 터미널에서 일반 사용자로 아래 명령을 실행한다. Python 3.10 이상과 Flask 3.1, Tk, C 컴파일러가 필요하다. Ubuntu 패키지는 `python3-venv python3-tk build-essential`이다. 이전 환경에 Flask와 Tk가 설치된 `/config/memwatch-venv`가 있으면 가상환경 생성과 pip 설치는 건너뛴다.
 
 ```bash
-.venv/bin/python -m unittest tests.test_core -v
-sudo apt install build-essential
-.venv/bin/python -m unittest discover -v
+cd /workspace/MemWatch-v6
+python3 -m venv --system-site-packages .venv
+.venv/bin/python -m pip install -r requirements.txt
+sh scripts/install-desktop-launcher.sh
 ```
 
-GUI 테스트가 `skipped`라면 Ubuntu 데스크톱 안의 터미널에서 `echo "$DISPLAY"`로 그래픽 세션 연결을 확인한다.
+아이콘 대신 같은 폴더에서 `sh scripts/memwatch-v6-execute.sh`로 실행해도 된다. 스크립트는 프로젝트의 `.venv`를 우선 사용한다. 대시보드는 호스트 루프백(`127.0.0.1:5000:5000`)으로만 게시하는 단일 사용자 실습 환경을 전제로 한다.
 
-## 문제 해결
+## 처음 두 번의 클릭
 
-| 증상 | 확인할 부분 |
-| --- | --- |
-| `No module named flask` | 실행에 쓰는 Python으로 `-m pip install -r requirements.txt`를 실행한다. |
-| Tk를 불러올 수 없거나 창이 안 뜸 | `python3-tk` 설치와 `DISPLAY`를 확인하고 Ubuntu 데스크톱 터미널에서 다시 실행한다. |
-| 호스트에서 Docker 대시보드 접속 실패 | 컨테이너 포트 매핑과 `--bind 0.0.0.0`을 확인한다. |
-| 코드 검사 미확인 또는 권한 오류 | 대시보드의 검사 상세에서 원인을 확인한다. 감시기가 같은 Linux 환경에서 대상을 직접 실행했는지, 실행 사용자에게 해당 프로세스 읽기 권한이 있는지 확인한다. |
+1. **자동 측정 시작**을 누른다. 내장 지뢰찾기는 깃발 표시·해제, 칸 열기, 새 게임을 반복한다. 뷰어는 예제를 열어 확대·축소하고 닫는다. 창이 다시 열리는 것은 정상이다. 안내 영역에서 회차, 성공한 동작, 표본 수와 예상 남은 시간을 확인한다. 새로고침해도 서버에서 측정이 이어진다.
+2. **저장하고 감시 시작**을 누른다. 정상 동작에서 얻은 값인지 먼저 확인한다. 저장 직전 실행 코드를 다시 확인한다. 다음부터 **실행하고 감시 시작**으로 저장된 기준을 바로 쓸 수 있다.
 
-감시 기준과 실행 옵션은 [감시 기능 안내](docs/monitoring.md)를 참고한다.
+자동 측정은 내장 앱에 준비된 예제만 실행한다. 실제 메모리를 읽고 각 예제 동작의 응답이 와야 표본을 추가한다. 시연용 메모리 추가·코드 변조 도구는 세 가지 측정 방식 모두에서 저장 전까지 잠긴다. 자동 측정 중에는 조작 간섭을 막기 위해 내장 앱의 입력 버튼도 잠긴다. 직접 측정과 고정 표본 측정 중에는 앱을 직접 조작한다. 중간에 중단하거나 실패하면 앞서 저장한 기준은 그대로 남는다. 기본 설정은 준비 후 2초 대기, 1초 간격 12개씩 3회로 총 36개다. 앱 준비와 응답 시간에 따라 전체 시간은 달라진다.
+
+### 직접 작업하거나 다른 앱을 등록했다면
+
+- **측정 옵션** 또는 **다시 측정**에서 **직접 측정**을 선택한다. 평소처럼 앱을 사용한다. 각 회차에서 최소 표본을 채우면 **다음 회차 시작**, 마지막에는 **결과 확인**을 누른다. 일반적으로 큰 이미지를 다룬다면 그 크기의 파일도 포함한다. 수집 중 버튼에 표시되는 숫자는 이번 회차에 더 필요한 표본 수다.
+- **고정 표본 측정**은 사용자가 직접 작업하는 동안 지정한 개수만큼 표본을 수집하고 다음 회차로 자동 전환한다. 외부 등록 앱에는 예제 동작을 보내지 않는다.
+- **감시 중지**는 대상 앱을 열어 둔다. 다른 앱을 고르려면 **대상 종료**를 누른다. 측정 시작, 회차 변경, 종료 시 앱이 닫히므로 편집 내용은 먼저 저장한다.
+- **전체 메모리(RSS)**는 항상 위에 고정된다. 아래에는 코드·힙·스택·익명·기타 영역별로 현재 사용량과 상태가 표시된다. 검은 선은 현재 사용량이다. 각 막대의 눈금과 주의·위험 경계가 다르므로 용량을 비교할 때는 MiB 숫자를 본다. 전체가 안정이어도 개별 영역에서 경고가 발생할 수 있다.
+- **영역별 메모리와 정상 기준**을 펼치면 영역별 수치와 매핑을 볼 수 있다. **이벤트 기록**에서 내용·PID·수준으로 검색하고 필터 결과를 CSV로 저장할 수 있다. 이벤트 요약을 펼친 뒤 **기술 정보**를 누르면 전체 데이터를 볼 수 있다.
+
+## 주요 파일
+
+| 경로 | 역할 |
+|---|---|
+| `app.py` | Flask 대시보드와 제어 API |
+| `templates/index.html`, `templates/icons.html`, `static/` | 화면 구성, 상태별 버튼, 그래픽과 스타일 |
+| `monitor/engine.py`, `monitor/target.py` | 회차 관리, 자식 실행, 검사와 대응 |
+| `monitor/memory.py`, `monitor/policy.py`, `monitor/storage.py` | RSS·코드 판독, 경계 계산, 기록 저장 |
+| `practice.py`, `minesweeper.py`, `image_viewer.py` | 내장 앱의 예제 동작과 완료 확인 |
+| `tests/demo_controls.py`, `tests/test_guided.py` | 두 시연 앱의 공통 도구와 자동 측정 테스트 |
+| `scripts/` | XFCE 아이콘 설치와 실행 |
+
+## 다른 프로그램 등록
+
+서버 실행자가 JSON 파일을 만든다. 각 항목에는 고유 ID, 화면 이름, 실행 인수 배열이 필요하다. 아래 예제는 Ubuntu의 일반 프로세스로 실행 경로를 확인하는 용도다.
+
+```json
+[
+  {
+    "id": "idle-worker",
+    "label": "대기 프로세스",
+    "argv": ["/bin/sleep", "600"],
+    "startup_seconds": 1,
+    "exercise": "대기 상태의 메모리와 코드 매핑을 관찰하세요."
+  }
+]
+```
+
+`python app.py --targets targets.json --target idle-worker`로 시작하면 등록한 프로그램이 선택 목록에 추가된다. `argv[0]`에는 컨테이너 안의 절대 실행 경로를 쓴다. `cwd`는 설정 파일 기준 작업 폴더이며 기본값은 해당 파일의 폴더다. 등록 앱은 초기화 대기 시간(기본 2초) 후 측정한다. 내장 앱은 창 준비 신호를 사용한다. 웹에서는 등록된 ID만 선택한다. 대상은 직접 실행한 단일 자식 PID이므로 스스로 백그라운드로 분기하거나 기존 앱에 요청만 전달하고 종료하는 런처는 실제 작업 프로세스를 관찰할 수 없다.
+
+## 탐지 결과와 대응
+
+| 관측 | 대시보드와 엔진의 동작 |
+|---|---|
+| RSS가 주의 경계 초과 | 영역별 초과량을 표시한다. **이번 경고 허용**은 RSS를 다시 읽고 코드 해시 일치를 확인한 뒤 해당 경고만 임시 허용한다. |
+| RSS가 위험 단계에 진입 | 즉시 해시를 검사하고 위험 상태를 유지한다. 위험에는 임시 허용을 적용할 수 없다. |
+| 파일 기반 실행 매핑의 해시 불일치 | RSS가 정상이어도 자식에 SIGSTOP을 보내고 커널 정지 상태를 확인한 뒤 동결을 표시한다. |
+| 코드 검사 미확인 | 임시 허용을 해제하고, 감시 중 처음 두 번은 최대 2초 간격으로 재검사한다. 세 번째 연속 미확인부터 검증 불가를 표시하고 기본 주기로 돌아간다. 확인된 내용 불일치는 동결한다. |
+| 일반 재개 | 해시 불일치로 동결된 대상은 정지 상태에서 다시 검사한다. 해시가 일치하면 재개하고 결과를 기록한다. |
+| 강제 재개 | 확인 창에서 현재 검사 결과를 확인한 후 재개할 수 있다. 일반 대상은 재개 직후 재검사하고 불일치가 남으면 다시 동결한다. 시연 대상은 **복원** 버튼을 누를 수 있도록 정기 재검사를 최대 10초 뒤로 예약하며 대시보드에 남은 시간이 표시된다. 수동 검사나 새 위험 진입 검사가 먼저 일어나면 그때 재검사한다. |
+
+## 측정·판정 기준
+
+- RSS는 `/proc/PID/smaps`의 각 매핑에 있는 `Rss:` 값을 KiB 단위로 합산한다. 표와 그래프에는 MiB로 환산한다.
+- **코드**는 실행 권한이 있는 매핑 전체, **힙**은 `[heap]`, **스택**은 커널이 스택으로 표시한 매핑, **익명**은 이름 없는 매핑과 이름 붙은 익명 매핑, **기타**는 남은 매핑이다. 각 매핑은 한 번만 합산한다. Python 객체와 이름 없는 스레드 스택 등 용도를 단정할 수 없는 메모리는 익명 항목에 포함될 수 있다.
+- 정상 Limit은 정상 관측 최댓값에 **최댓값의 10%, 관측 범위(최대−최소), 영역별 최소 여유** 중 가장 큰 값을 더한다. 위험 경계는 Limit에 **Limit의 20%, 영역별 최소 여유** 중 큰 값을 더한다. 경계와 같으면 낮은 단계로 처리한다. 최소 여유는 스택 128 KiB, 코드·힙·기타 512 KiB, 익명 1 MiB, 전체 1.5 MiB다.
+- 기본 주기는 RSS 1초, 해시 10초다. 기준 측정은 매 실행 준비 후 2초 안정화, 12개 표본, 총 3회다. 아래와 같이 수업 환경에 맞춰 조정할 수 있다. `--margin`과 `--danger`는 새로 측정하고 저장할 기준에 적용된다.
+
+```bash
+python app.py --demo --target viewer_demo --rss-seconds 1 --hash-seconds 5 --samples 15 --runs 3 --margin 0.10 --danger 0.20
+```
+
+- 해시는 `/proc/PID/maps`에서 읽을 수 있고 쓰기 권한이 없는 파일 기반 실행 매핑을 식별한 뒤 `/proc/PID/mem`을 읽기 전용으로 열어 각 매핑 전체에 SHA-256을 계산한다. 경로·파일 오프셋·길이·권한 조합으로 같은 매핑을 대응시켜 실행마다 달라지는 시작 주소에 의존하지 않는다.
+- 확인된 내용 불일치는 RSS와 독립적으로 동결한다. 경미한 RSS 초과는 승인 때 검사하고, 위험 단계에 새로 진입하면 즉시 검사한다. 임시 허용은 현재 경고 영역과 단계 조합에만 적용되며 정상 복귀·단계 변경·대상 교체 시 만료된다.
+- 권한 오류, 짧은 읽기, 처음 보는 실행 매핑의 추가·필수 매핑 누락, 동일 키 중복, 검사 도중 매핑 변화는 미확인으로 기록한다. 동일 매핑에서 확인한 해시 차이는 개별 읽기 오류가 있어도 우선 처리한다. 검사 전후 실행 매핑 목록이 달라지면 읽은 표본 전체를 미확인으로 처리하고 재검사한다. vDSO, 익명 실행/JIT 영역 등 비교에서 제외한 매핑은 대시보드에 개수를 표시하고 검사 상세에 이름을 남긴다. Python 소스·바이트코드·일반 데이터의 내용은 네이티브 코드 해시의 보장 범위 밖이다.
+- 정상 기준은 신뢰하는 실행에서 만들어야 한다. 정상 업데이트나 라이브러리 변경도 차이를 만들 수 있다. 해시 읽기는 코드 페이지를 메모리에 올릴 수 있으므로 기준 수집 때도 해시 검사를 수행한다.
+
+정상 측정 시작 시의 파일 기반 실행 매핑은 필수다. 신뢰하는 정상 작업 중에 추가로 관찰한 매핑은 별도로 저장한다. 이 매핑은 다시 로드될 때마다 같은 해시를 요구한다. 필수 매핑이 사라지거나 등록되지 않은 매핑이 생기면 미확인으로 기록한다. 샘플링 간격보다 짧은 변화나 실행 코드 밖의 데이터 값 변경은 이 방식에서 놓칠 수 있다.
+
+## 기록과 검증
+
+SQLite에는 대상별 기준과 이벤트를 저장한다. 외부 대상은 등록 ID, 실행 인수, 작업 폴더와 준비 대기 설정을 기준으로 프로필을 구분한다. 아키텍처와 감시기 Python 런타임 태그도 반영한다. 재시작 후에도 같은 데이터 폴더를 지정하면 이전 기준을 사용한다. 경고·승인·검사·시그널 이력은 대상별로 조회하고 CSV로 내보낼 수 있다. 가로 막대 6개는 전체와 각 영역의 현재 RSS 위치와 안정(초록)·주의(노랑)·위험(빨강) 경계를 표시한다.
+
+```bash
+cd /config/security-project  # 공유 폴더 사용 시 /workspace/MemWatch-v6
+PY=/config/memwatch-venv/bin/python
+if [ -x .venv/bin/python ]; then PY=.venv/bin/python; fi
+"$PY" -m unittest discover -v
+```
+
+Linux 통합 테스트에는 C 컴파일러(`cc`)가 필요하며 GUI 검사는 XFCE 또는 Xvfb의 `DISPLAY`를 사용한다. 뷰어 검사는 별도 PID에서 이미지 열기·확대·축소·닫기 64회 동안의 경고 횟수와 최종 해시를 출력한다. 등록한 `/bin/sleep`도 같은 엔진으로 감시하고 실제 동결·재개를 확인한다. 제어된 검증용 자식은 자기 메모리에 부하를 주거나 자체 라이브러리 버전을 바꾸며 실제 RSS 변화와 해시 불일치 대응을 검사한다.
+
+수업에서 이 과정을 직접 시연할 때는 같은 디렉터리에서 아래 명령으로 별도 시연 대상을 활성화한다. 시연 기준을 측정·저장한 뒤 감시를 시작한다. 대상 창에서 **+0.25 / +1 / +2 / +4 / +8 MiB**로 부하를 누적하고 **메모리 해제**로 초기화할 수 있다. **코드 변조**는 내장 시연 모듈을 바꾼다. 동결 후에는 대시보드에서 **강제 재개**를 승인하고 대상 창의 **복원**을 누른 뒤 **지금 검사**로 일치를 확인한다. 시연 전용 프로필과 매핑 별칭은 일반 대상과 분리한다.
+
+```bash
+sh scripts/memwatch-v6-execute.sh
+```
 
 ## 팀 작업 흐름
 

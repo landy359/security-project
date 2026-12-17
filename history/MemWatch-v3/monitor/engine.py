@@ -1,7 +1,6 @@
 import copy
 from collections import deque
-from dataclasses import dataclass, replace
-import math
+from dataclasses import dataclass
 import platform
 import sys
 import threading
@@ -61,8 +60,6 @@ class Engine:
         self.make_process = process_factory
         self.lock = threading.RLock()
         self.process = None
-        self.start_after_launch = False
-        self.failure = None
         self.phase = "idle"
         self.rev = uuid.uuid4().hex
         self.history = deque(maxlen=240)
@@ -74,7 +71,6 @@ class Engine:
         self.issues = {}
         self.allowed = False
         self.cal = self.candidate = None
-        self.restore_until = 0
         self.next_rss = self.next_hash = 0
         self.shutdown = threading.Event()
         self.worker = None
@@ -95,7 +91,6 @@ class Engine:
             target = self.targets[target_id]
             baseline = self.store.profile(self.profile_for(target))
             self.selected, self.base = target, baseline
-            self.failure = None
             self.reset_readings()
             self.bump()
 
@@ -114,7 +109,6 @@ class Engine:
         )
 
     def reset_readings(self):
-        self.restore_until = 0
         self.last_rss = self.hash = self.started = self.rss_error = None
         self.kernel_state = None
         self.freeze_reason = None
@@ -123,16 +117,9 @@ class Engine:
         self.hash_alerts.clear()
         self.issues, self.allowed = {}, False
 
-    def launch(self, *, practice=False, calibrating=False, watch=False):
+    def launch(self):
         self.reset_readings()
-        self.failure = None
-        self.start_after_launch = watch
-        target = replace(
-            self.selected,
-            practice=practice,
-            controls_locked=calibrating and self.selected.is_demo,
-        )
-        self.process = self.make_process(target)
+        self.process = self.make_process(self.selected)
         self.phase = "starting"
         self.bump()
         self.log("launch", "info", "대상 프로세스 실행")
@@ -143,7 +130,6 @@ class Engine:
             self.log("exit", "info", reason)
         self.process = None
         self.phase = "idle"
-        self.start_after_launch = False
         self.cal = self.candidate = None
         self.reset_readings()
         self.bump()
@@ -180,7 +166,6 @@ class Engine:
         return reading
 
     def check_hash(self, reason):
-        self.restore_until = 0
         try:
             reading = self.read_hashes()
             expected = dict(self.base["hashes"])
@@ -249,7 +234,6 @@ class Engine:
                 error=str(exc),
             )
             raise
-        self.restore_until = 0
         self.phase = "frozen"
         self.freeze_reason = reason
         self.kernel_state = verified_state
@@ -294,15 +278,11 @@ class Engine:
             v == "danger" and before.get(k) != "danger" for k, v in after.items()
         )
 
-    def begin_calibration(self, manual=False, guided=False):
-        if guided and not self.selected.ready_pipe:
-            raise ActionError("등록 프로그램은 직접 사용하며 측정하세요.")
+    def begin_calibration(self, manual=False):
         if self.process:
             self.close_process("정상 기준 측정을 위해 이전 프로세스 종료")
-        self.launch(practice=guided, calibrating=True)
+        self.launch()
         self.cal = {
-            "guided": guided,
-            "activity": None,
             "runs": 0,
             "count": 0,
             "low": {},
@@ -321,7 +301,6 @@ class Engine:
             "정상 기준 측정 시작",
             runs=self.cfg.runs,
             manual=manual,
-            guided=guided,
         )
         self.next_rss = 0
 
@@ -361,13 +340,8 @@ class Engine:
             cal["ready_at"] = now + self.cfg.settle_seconds
         if now < max(cal["ready_at"], self.next_rss):
             return
-        if not cal["hash_at"] or now >= cal["hash_at"]:
+        if cal["n"] == 0 or now >= cal["hash_at"]:
             self.calibration_hash()
-        if cal["guided"]:
-            activity = self.process.practice_step(now)
-            if not activity:
-                return
-            cal["activity"] = activity
         rss = self.measure()
         self.last_rss = rss
         for key, value in rss.items():
@@ -394,16 +368,15 @@ class Engine:
             self.process.close()
             self.log("exit", "info", "다음 정상 실행 측정을 위해 프로세스 종료")
             self.process = None
-            self.launch(practice=cal["guided"], calibrating=True)
+            self.launch()
             self.phase = "calibrating"
-            cal.update(n=0, ready_at=None, hash_at=0, activity=None)
+            cal.update(n=0, ready_at=None)
             return
         self.candidate = {
             "created": time.time(),
             "runs": cal["runs"],
             "samples": cal["count"],
             "manual": cal["manual"],
-            "guided": cal["guided"],
             "bounds": limits(
                 (cal["low"], cal["high"]), self.cfg.margin, self.cfg.danger
             ),
@@ -412,19 +385,8 @@ class Engine:
             "margin": self.cfg.margin,
             "danger_ratio": self.cfg.danger,
         }
-        if isinstance(self.process, ManagedProcess):
-            self.process.show_review()
         self.phase, self.cal = "review", None
         self.bump()
-
-    def start_watching(self):
-        self.phase, self.started = "watching", time.time()
-        self.history.clear()
-        self.hash_alerts.clear()
-        self.log("start", "info", "감시 시작")
-        self.next_rss = self.next_hash = 0
-        self.unverified_checks = 0
-        self.tick()
 
     def action(self, action, revision):
         with self.lock:
@@ -437,16 +399,14 @@ class Engine:
                 raise ActionError("선택된 대상 프로세스가 종료되었습니다.")
             if action == "launch" and self.phase == "idle":
                 self.launch()
-            elif action == "launch_watch" and self.phase == "idle" and self.base:
-                self.launch(watch=True)
             elif action == "close" and self.process:
                 self.close_process("사용자가 프로세스 종료")
-            elif action in ("calibrate", "calibrate_manual", "guided") and self.phase in (
+            elif action in ("calibrate", "calibrate_manual") and self.phase in (
                 "idle",
                 "ready",
                 "review",
             ):
-                self.begin_calibration(manual=action == "calibrate_manual", guided=action == "guided")
+                self.begin_calibration(manual=action == "calibrate_manual")
             elif (
                 action == "finish_run"
                 and self.phase == "calibrating"
@@ -459,33 +419,22 @@ class Engine:
                 except (OSError, ValueError):
                     self.close_process("기준 측정 중단 · 기존 기준 유지")
                     raise
-            elif action in ("save", "save_watch") and self.phase == "review":
-                # Review may have been left open. Recheck before replacing a trusted profile.
-                expected = dict(self.candidate["hashes"])
-                reading = self.read_hashes()
-                for key, digest in self.candidate["optional_hashes"].items():
-                    if key in reading["digests"]:
-                        expected[key] = digest
-                if compare(expected, reading)["result"] != "match":
-                    raise ActionError("측정 당시의 코드를 확인할 수 없어요. 저장하지 않았습니다. 다시 측정하세요.")
+            elif action == "save" and self.phase == "review":
                 self.store.save_profile(
                     self.profile, self.process.pid, self.candidate, self.selected.id
                 )
                 self.base, self.candidate, self.phase = self.candidate, None, "ready"
-                if self.base["guided"] or self.selected.is_demo:
-                    try:
-                        self.process.finish_practice()
-                    except OSError as exc:
-                        self.close_process("저장 후 대상 연결 종료")
-                        raise ActionError("기준은 저장됐어요. 대상과 연결이 끊겨 다시 실행해 주세요.") from exc
-                if action == "save_watch":
-                    self.start_watching()
             elif action == "start" and self.phase == "ready" and self.base:
-                self.start_watching()
+                self.phase, self.started = "watching", time.time()
+                self.history.clear()
+                self.hash_alerts.clear()
+                self.log("start", "info", "감시 시작")
+                self.next_rss = self.next_hash = 0
+                self.unverified_checks = 0
+                self.tick()
             elif action == "stop" and self.phase == "watching":
                 self.phase, self.started, self.allowed = "ready", None, False
                 self.issues = {}
-                self.restore_until = 0
                 self.log("stop", "info", "사용자가 감시 중지")
             elif action == "hash" and self.phase in ("watching", "frozen"):
                 self.check_hash("수동 검사")
@@ -542,7 +491,7 @@ class Engine:
                 self.freeze_reason = None
                 self.unverified_checks = 0
                 # Demo controls run in the stopped process and need time to restore v1.
-                demo_grace = 10 if forced and self.selected.is_demo else 0
+                demo_grace = 10 if forced and self.selected.id == "demo" else 0
                 self.log(
                     "force_resume" if forced else "resume",
                     "warning" if forced else "info",
@@ -553,7 +502,7 @@ class Engine:
                     kernel_state=self.kernel_state,
                 )
                 if demo_grace:
-                    self.restore_until = self.next_hash = time.monotonic() + demo_grace
+                    self.next_hash = time.monotonic() + demo_grace
                 else:
                     self.check_hash("강제 재개 직후 검사" if forced else "재개 직후 검사")
             else:
@@ -571,7 +520,6 @@ class Engine:
                 phase=self.phase,
                 exit_code=self.process.child.returncode,
             )
-            self.failure = "대상 창이 닫혔어요. 다시 시작하려면 아래 버튼을 누르세요."
             self.close_process("감시 대상 해제")
             return
         now = time.monotonic()
@@ -579,9 +527,6 @@ class Engine:
         if self.phase == "starting" and self.process.initialized():
             self.phase = "ready"
             self.bump()
-            if self.start_after_launch:
-                self.start_after_launch = False
-                self.start_watching()
         elif self.phase == "calibrating":
             self.calibration_step(now)
         elif self.phase == "watching":
@@ -624,7 +569,6 @@ class Engine:
                         )
                     last_fault = str(exc)
                     if self.phase in ("starting", "calibrating"):
-                        self.failure = f"시작 또는 측정 중단 · {exc} (저장된 기준은 변경되지 않았어요.)"
                         self.close_process("준비 또는 기준 측정 중단 · 기존 기준 유지")
 
     def start_worker(self):
@@ -646,14 +590,8 @@ class Engine:
             return copy.deepcopy(
                 {
                     "revision": self.rev,
-                    "restore_seconds": max(0, math.ceil(self.restore_until - time.monotonic())),
-                    "next_check": max(0, math.ceil(self.next_hash - time.monotonic()))
-                    if self.phase == "watching" else None,
-                    "failure": self.failure,
-                    "can_practice": self.selected.ready_pipe,
-                    "candidate_samples": self.candidate and self.candidate["samples"],
                     "profile": self.profile,
-                    "demo": self.selected.is_demo,
+                    "demo": self.selected.id == "demo",
                     "target": {
                         "id": self.selected.id,
                         "label": self.selected.label,
@@ -681,9 +619,6 @@ class Engine:
                     "candidate": self.candidate and self.candidate["bounds"],
                     "calibration": {
                         "run": cal["runs"] + 1,
-                        "guided": cal["guided"],
-                        "activity": cal["activity"],
-                        "count": cal["count"],
                         "n": cal["n"],
                         "manual": cal["manual"],
                     }

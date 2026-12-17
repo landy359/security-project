@@ -187,10 +187,10 @@ def create_app(engine):
 def main():
     parser = argparse.ArgumentParser(description="프로세스 메모리 무결성 감시")
     parser.add_argument(
-        "--demo", action="store_true", help="이미지 뷰어와 지뢰찾기의 시연 도구 활성화"
+        "--demo", action="store_true", help="별도 검증 도구가 포함된 게임 실행"
     )
     parser.add_argument("--targets", type=Path, help="추가 프로그램 등록 JSON")
-    parser.add_argument("--target", help="처음 선택할 등록 ID (기본 viewer, --demo 사용 시 demo)")
+    parser.add_argument("--target", help="처음 선택할 등록 ID (기본 viewer)")
     parser.add_argument("--bind", choices=["127.0.0.1", "0.0.0.0"], default="0.0.0.0")
     parser.add_argument("--port", type=int, default=5000)
     parser.add_argument(

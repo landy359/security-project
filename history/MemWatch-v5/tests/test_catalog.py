@@ -42,7 +42,6 @@ class CatalogTests(unittest.TestCase):
             for records in (
                 [valid, valid],
                 [{**valid, "id": "viewer"}],
-                [{**valid, "id": "viewer_demo"}],
                 [{**valid, "argv": ["relative"]}],
                 [{**valid, "startup_seconds": -1}],
             ):

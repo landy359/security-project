@@ -2,7 +2,7 @@
 
 import os
 import sys
-from tests.demo_controls import Plugin, Workload
+from tests.demo_game import Plugin, Workload
 
 
 def main():

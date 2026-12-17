@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import sys
 
+DEMO_IDS = {"demo", "viewer_demo"}
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -21,6 +22,12 @@ class Target:
     ready_pipe: bool = False
     startup_seconds: float = 0
     aliases: tuple[tuple[str, str], ...] = ()
+    practice: bool = False
+    controls_locked: bool = False
+
+    @property
+    def is_demo(self):
+        return self.id in DEMO_IDS
 
 
 def catalog(config=None, demo=False):
@@ -56,9 +63,18 @@ def catalog(config=None, demo=False):
             "무결성 시연용 지뢰찾기",
             (sys.executable, "-m", "tests.demo_game"),
             ROOT,
-            game.exercise
-            + " 기준 측정 중에는 부하와 모듈 교체 버튼을 사용하지 마세요.",
+            game.exercise,
             "demo",
+            True,
+            aliases=aliases,
+        )
+        targets["viewer_demo"] = Target(
+            "viewer_demo",
+            "무결성 시연용 이미지 뷰어",
+            (sys.executable, "-m", "tests.demo_viewer"),
+            ROOT,
+            "예제를 열고 확대·축소한 뒤 원본을 확인하고 닫으세요.",
+            "viewer_demo",
             True,
             aliases=aliases,
         )
@@ -83,7 +99,7 @@ def catalog(config=None, demo=False):
             not isinstance(name, str)
             or not re.fullmatch(r"[a-z][a-z0-9_-]{0,47}", name)
             or name in targets
-            or name == "demo"
+            or name in DEMO_IDS
         ):
             raise ValueError(f"잘못되었거나 중복된 대상 ID: {name!r}")
         label, args = row.get("label"), row.get("argv")

@@ -1,7 +1,7 @@
-.venv/
-__pycache__/
-*.pyc
-.ruff_cache/
-/data/
-/tests/build/
 .DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+data/
+tests/build/
+.ruff_cache/
